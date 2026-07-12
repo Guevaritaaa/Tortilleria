@@ -1,13 +1,13 @@
 from fastapi import FastAPI
 
-from app.api.v1.auth import router as auth_router
-from app.core.config import settings
+from app.api.v1 import auth, usuarios
 
-app = FastAPI(title=settings.PROJECT_NAME)
+app = FastAPI(title="Tortillería API")
 
-app.include_router(auth_router, prefix=settings.API_V1_PREFIX)
+app.include_router(auth.router, prefix="/api/v1")
+app.include_router(usuarios.router, prefix="/api/v1")
 
 
 @app.get("/")
-def read_root():
-    return {"message": "Tortilleria API"}
+def root():
+    return {"status": "ok"}

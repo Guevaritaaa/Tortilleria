@@ -1,11 +1,43 @@
-from collections.abc import Generator
+import uuid
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+from jose import JWTError
+from sqlalchemy.orm import Session
 
-from app.core.database import SessionLocal
+from app.core.database import get_db
+from app.core.security import decode_access_token
+from app.crud.usuario import get_usuario_by_id
+from app.models.usuario import Usuario, RolUsuario
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
 
-def get_db() -> Generator:
-    db = SessionLocal()
+def get_current_user(
+    token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)
+) -> Usuario:
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="No se pudo validar la sesión",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
     try:
-        yield db
-    finally:
-        db.close()
+        payload = decode_access_token(token)
+        usuario_id = payload.get("usuario_id")
+        if usuario_id is None:
+            raise credentials_exception
+    except JWTError:
+        raise credentials_exception
+
+    usuario = get_usuario_by_id(db, uuid.UUID(usuario_id))
+    if usuario is None or not usuario.activo:
+        raise credentials_exception
+    return usuario
+
+
+def require_admin(usuario: Usuario = Depends(get_current_user)) -> Usuario:
+    if usuario.rol != RolUsuario.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo un admin puede hacer esto",
+        )
+    return usuario
