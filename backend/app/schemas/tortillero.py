@@ -11,6 +11,7 @@ class TortilleroBase(BaseModel):
     monto_feria: float = 200.00
     paquetes_asignados_manana: int = 25
     paquetes_asignados_tarde: int = 25
+    precio_paquete: float = 20.00
     recibe_pago: bool = True  # False para el dueño
 
 

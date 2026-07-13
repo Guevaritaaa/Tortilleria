@@ -18,21 +18,21 @@ def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security_scheme),
     db: Session = Depends(get_db),
 ) -> Usuario:
-    token = credentials.credentials
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="No se pudo validar la sesión",
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = decode_access_token(token)
-        usuario_id = payload.get("usuario_id")
-        if usuario_id is None:
+        payload = decode_access_token(credentials.credentials)
+        usuario_id_raw = payload.get("usuario_id")
+        if usuario_id_raw is None:
             raise credentials_exception
-    except JWTError:
+        usuario_id = uuid.UUID(usuario_id_raw)  # <- ahora dentro del try
+    except (JWTError, ValueError):
         raise credentials_exception
 
-    usuario = get_usuario_by_id(db, uuid.UUID(usuario_id))
+    usuario = get_usuario_by_id(db, usuario_id)
     if usuario is None or not usuario.activo:
         raise credentials_exception
     return usuario

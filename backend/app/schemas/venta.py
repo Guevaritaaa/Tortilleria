@@ -1,14 +1,14 @@
 import uuid
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.venta import Turno
 
 
 class GastoTortilleroCreate(BaseModel):
     motivo: str
-    monto: float
+    monto: float = Field(ge=0)
 
 
 class GastoTortilleroOut(GastoTortilleroCreate):
@@ -20,13 +20,12 @@ class VentaTortilleroCreate(BaseModel):
     tortillero_id: uuid.UUID
     fecha: date
     turno: Turno
-    paquetes_vendidos: int
-    monto_esperado: float   # lo que debía traer (tú lo calculas: precio x paquetes)
-    monto_entregado: float  # lo que realmente entregó
-    feria_entregada: float
+    paquetes_vendidos: int = Field(ge=0)
+    monto_entregado: float = Field(ge=0)
+    feria_entregada: float = Field(ge=0)
     feria_completa: bool = True
-    gastos_personales: list[GastoTortilleroCreate] = []  # se compró algo, se ponchó, etc.
-
+    gastos_personales: list[GastoTortilleroCreate] = []
+    # monto_esperado YA NO se manda, se calcula en backend
 
 class VentaTortilleroOut(BaseModel):
     id: uuid.UUID

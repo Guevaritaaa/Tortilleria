@@ -2,6 +2,7 @@ import uuid
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.core.database import get_db
 from app.api.deps import require_admin
@@ -24,7 +25,13 @@ def registrar_venta(
     if not tortillero.activo:
         raise HTTPException(status_code=400, detail="Ese tortillero está dado de baja")
 
-    return crud_venta.create_venta(db, tortillero, data, registrado_por=admin.id)
+    try:
+        return crud_venta.create_venta(db, tortillero, data, registrado_por=admin.id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Ya existe un corte para ese tortillero, fecha y turno")
 
 
 @router.get("/tortillero/{tortillero_id}", response_model=list[VentaTortilleroOut])

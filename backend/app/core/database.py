@@ -1,9 +1,8 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
 from typing import Generator
-from sqlalchemy.orm import Session
 from app.core.config import settings
-from app.models.base import Base  # la misma Base que usan todos tus modelos
+from app.models.base import Base
 
 engine = create_engine(settings.database_url, pool_pre_ping=True)
 

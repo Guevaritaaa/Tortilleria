@@ -22,23 +22,21 @@ def get_ventas_por_tortillero(db: Session, tortillero_id: uuid.UUID) -> list[Ven
 def get_ventas_por_fecha(db: Session, fecha) -> list[VentaTortillero]:
     return db.query(VentaTortillero).filter(VentaTortillero.fecha == fecha).all()
 
-
 def create_venta(
     db: Session, tortillero: Tortillero, data: VentaTortilleroCreate, registrado_por: uuid.UUID
 ) -> VentaTortillero:
-    # snapshot de paquetes asignados según el turno, tal como estaban ese día
     paquetes_asignados = (
         tortillero.paquetes_asignados_manana
         if data.turno == Turno.MANANA
         else tortillero.paquetes_asignados_tarde
     )
 
+    if data.paquetes_vendidos > paquetes_asignados:
+        raise ValueError("paquetes_vendidos no puede ser mayor que paquetes_asignados")
+
+    monto_esperado = float(tortillero.precio_paquete) * paquetes_asignados
     total_gastos_personales = sum(g.monto for g in data.gastos_personales)
-
-    faltante = data.monto_esperado - data.monto_entregado - total_gastos_personales
-    faltante = max(faltante, 0)  # nunca negativo, si sobra no es "faltante"
-
-    # regla del negocio: si no falta nada, se paga el día completo (solo si el tortillero cobra)
+    faltante = max(monto_esperado - data.monto_entregado - total_gastos_personales, 0)
     pago_dia = tortillero.pago_dia_completo if (faltante == 0 and tortillero.recibe_pago) else 0
 
     db_venta = VentaTortillero(
@@ -47,7 +45,7 @@ def create_venta(
         turno=data.turno,
         paquetes_asignados=paquetes_asignados,
         paquetes_vendidos=data.paquetes_vendidos,
-        monto_esperado=data.monto_esperado,
+        monto_esperado=monto_esperado,
         monto_entregado=data.monto_entregado,
         feria_entregada=data.feria_entregada,
         feria_completa=data.feria_completa,
@@ -56,17 +54,12 @@ def create_venta(
         registrado_por=registrado_por,
     )
     db.add(db_venta)
-    db.flush()  # para tener db_venta.id antes del commit
+    db.flush()
 
     for gasto in data.gastos_personales:
-        db.add(
-            GastoTortillero(
-                venta_id=db_venta.id,
-                motivo=gasto.motivo,
-                monto=gasto.monto,
-                registrado_por=registrado_por,
-            )
-        )
+        db.add(GastoTortillero(
+            venta_id=db_venta.id, motivo=gasto.motivo, monto=gasto.monto, registrado_por=registrado_por,
+        ))
 
     db.commit()
     db.refresh(db_venta)

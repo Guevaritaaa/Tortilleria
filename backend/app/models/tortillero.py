@@ -27,6 +27,7 @@ class Tortillero(Base, TimestampMixin):
     monto_feria: Mapped[float] = mapped_column(Numeric(10, 2), default=200.00, nullable=False)
     paquetes_asignados_manana: Mapped[int] = mapped_column(Integer, default=25, nullable=False)
     paquetes_asignados_tarde: Mapped[int] = mapped_column(Integer, default=25, nullable=False)
+    precio_paquete: Mapped[float] = mapped_column(Numeric(10, 2), default=20.00, nullable=False)
 
     fecha_alta: Mapped[date] = mapped_column(Date, nullable=False)
     fecha_baja: Mapped[date | None] = mapped_column(Date, nullable=True)

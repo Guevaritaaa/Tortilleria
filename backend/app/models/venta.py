@@ -5,6 +5,11 @@ from datetime import date
 from sqlalchemy import ForeignKey, Numeric, Integer, Date, Boolean, Enum as SAEnum, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import UniqueConstraint
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.tortillero import Tortillero
 
 from app.models.base import Base, TimestampMixin
 
@@ -21,6 +26,9 @@ class VentaTortillero(Base, TimestampMixin):
     aparte, no es venta.
     """
     __tablename__ = "ventas_tortillero"
+    __table_args__ = (
+        UniqueConstraint("tortillero_id", "fecha", "turno", name="uq_venta_tortillero_fecha_turno"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
