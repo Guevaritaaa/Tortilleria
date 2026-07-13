@@ -28,10 +28,6 @@ class Usuario(Base, TimestampMixin):
     )
     activo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
-    # Un usuario con rol TORTILLERO tiene un perfil extendido 1-a-1
-    tortillero: Mapped["Tortillero"] = relationship(
-        back_populates="usuario", uselist=False, cascade="all, delete-orphan"
-    )
 
     def __repr__(self) -> str:
         return f"<Usuario {self.email} ({self.rol})>"
